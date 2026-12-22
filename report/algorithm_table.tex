@@ -1,0 +1,5 @@
+Lojistik regresyon & Her sınıf için ölçülerin ağırlıklı toplamını alıp olasılığa çeviriyor. & alpha (düzenlileştirme): 0,0001 · 0,001 · 0,01 · 0,1 · 1 · 10 · 100 & 7 \\
+KNN & Fotoğrafa en çok benzeyen $k$ eğitim fotoğrafını bulup oylama yapıyor. & k (komşu sayısı): 3 · 5 · 9 · 15 · 25 · 35 \newline oylar: eşit · yakınlığa göre \newline uzaklık: Manhattan · Öklid & 24 \\
+Karar ağacı & Arka arkaya evet/hayır soruları soruyor, her adımda sınıfları en iyi ayıran soruyu seçiyor. & ölçüt: Gini · entropi \newline derinlik: 2 · 3 · 4 · 5 · 7 · sınırsız \newline yaprakta en az fotoğraf: 1 · 5 · 10 · 20 & 48 \\
+Random forest & Fotoğrafların ve ölçülerin rastgele parçalarıyla 200 ağaç kurup oylarını birleştiriyor. & derinlik: 4 · 7 · sınırsız \newline yaprakta en az fotoğraf: 1 · 3 · 10 \newline bölünmede bakılan ölçü: 1 · 2 & 18 \\
+SVM (RBF) & Sınıflar arasında en geniş boşluğu bırakan sınırı arıyor. RBF kernel ile sınır eğri olabiliyor. & C (hata cezası): 0,3 · 1 · 3 · 10 · 30 \newline gamma: 0,03 · 0,1 · 0,25 · 0,5 · 1 & 25 \\

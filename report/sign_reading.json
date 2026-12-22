@@ -1,0 +1,79 @@
+{
+ "about": "46 sign crops from openly licensed airport photos (Wikimedia Commons), blurred step by step and read with Apple Vision",
+ "summary": {
+  "crops": 46,
+  "images": 506,
+  "words_read_passed": 0.8424672312717852,
+  "words_read_rejected": 0.34553789747977814,
+  "words_read_passed_single_threshold": 0.8017618430015646,
+  "words_read_rejected_single_threshold": 0.3631807428206953
+ },
+ "curve": [
+  {
+   "blur": "motion",
+   "size": 4.0,
+   "words_read": 0.759,
+   "passed": 0.5
+  },
+  {
+   "blur": "motion",
+   "size": 7.0,
+   "words_read": 0.506,
+   "passed": 0.304
+  },
+  {
+   "blur": "motion",
+   "size": 11.0,
+   "words_read": 0.311,
+   "passed": 0.109
+  },
+  {
+   "blur": "motion",
+   "size": 16.0,
+   "words_read": 0.154,
+   "passed": 0.022
+  },
+  {
+   "blur": "motion",
+   "size": 24.0,
+   "words_read": 0.051,
+   "passed": 0.0
+  },
+  {
+   "blur": "sharp",
+   "size": 0.0,
+   "words_read": 1.0,
+   "passed": 0.978
+  },
+  {
+   "blur": "defocus",
+   "size": 1.0,
+   "words_read": 0.868,
+   "passed": 0.783
+  },
+  {
+   "blur": "defocus",
+   "size": 2.0,
+   "words_read": 0.728,
+   "passed": 0.348
+  },
+  {
+   "blur": "defocus",
+   "size": 3.0,
+   "words_read": 0.528,
+   "passed": 0.174
+  },
+  {
+   "blur": "defocus",
+   "size": 4.5,
+   "words_read": 0.312,
+   "passed": 0.065
+  },
+  {
+   "blur": "defocus",
+   "size": 6.0,
+   "words_read": 0.236,
+   "passed": 0.043
+  }
+ ]
+}

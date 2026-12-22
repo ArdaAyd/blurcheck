@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BlurCheck: is your photo sharp?</title>
+<meta name="description" content="BlurCheck tells you whether a photo is sharp, out of focus or shaken, and how to fix it.">
+<link rel="icon" href="{{ url_for('static', filename='icon.svg') }}" type="image/svg+xml">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" class="defs">
+  <filter id="shake" x="-20%" width="140%"><feGaussianBlur stdDeviation="2.1 0"/></filter>
+  <filter id="shake-small" x="-20%" width="140%"><feGaussianBlur stdDeviation="1.3 0"/></filter>
+  <filter id="shake-big" x="-20%" width="140%"><feGaussianBlur stdDeviation="16 0"/></filter>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.6 4.6L19 7.4"/></symbol>
+  <symbol id="i-retake" viewBox="0 0 24 24"><path d="M12 7v6M12 16.8v.2"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+</svg>
+
+<header class="top">
+  <a class="brand" href="/"><img src="{{ url_for('static', filename='icon.svg') }}" alt="" width="30" height="30">BlurCheck</a>
+  <a class="quiet" href="#how">How it works</a>
+</header>
+
+<main id="main" data-view="home">
+
+  <section class="home" data-for="home">
+    <h1>Is your photo <span class="sharpen">sharp?</span></h1>
+    <p class="lead">Find out before you need it. BlurCheck spots missed focus and camera shake, and tells you how to fix them.</p>
+
+    <div class="drop" id="drop">
+      <div class="actions">
+        <label class="button primary"><input type="file" id="files" accept="image/jpeg,image/png,image/webp" multiple>Choose photos</label>
+        <button class="button" id="open-camera">Open camera</button>
+      </div>
+      <p class="hint">or drop them anywhere on this page</p>
+    </div>
+
+    <p class="or">No photo at hand? Try one of these.</p>
+    <div class="examples">
+      {% for name, text in (('sharp', 'Sharp'), ('defocus', 'Out of focus'), ('motion', 'Camera shake')) %}
+      <button data-example="{{ name }}" data-src="{{ url_for('static', filename='examples/' ~ name ~ '.jpg') }}">
+        <img src="{{ url_for('static', filename='examples/' ~ name ~ '.jpg') }}" alt="">
+        <span class="looks-{{ name }}">{{ text }}</span>
+      </button>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="result" data-for="result" hidden>
+    <div class="frame" id="frame">
+      <img id="photo" alt="The photo being checked">
+      <svg id="arrow" class="arrow" viewBox="-110 -40 220 80" hidden><path d="M-88 0H88M-62 -24L-88 0l26 24M62 -24L88 0L62 24"/></svg>
+    </div>
+    <div class="verdict" id="verdict" role="status" aria-live="polite">
+      <span class="mark"><svg class="icon"><use id="mark" href="#i-check"/></svg></span>
+      <h2 id="word"></h2>
+      <p class="advice" id="advice"></p>
+      <div class="actions">
+        <button class="button primary" id="again">Check another photo</button>
+        <button class="button" id="back-to-many" hidden>Back to all photos</button>
+      </div>
+      <details id="why">
+        <summary>Why?</summary>
+        <p id="reasons"></p>
+        <div class="bars" id="bars"></div>
+      </details>
+    </div>
+  </section>
+
+  <section class="many" data-for="many" hidden>
+    <div class="many-head">
+      <h2 id="many-title" role="status"></h2>
+      <div class="filters" id="filters"></div>
+    </div>
+    <div class="tiles" id="tiles"></div>
+    <div class="actions"><label class="button primary"><input type="file" id="more-files" accept="image/jpeg,image/png,image/webp" multiple>Check more photos</label></div>
+  </section>
+
+  <section class="camera" data-for="camera" hidden>
+    <div class="frame live">
+      <video id="video" playsinline muted></video>
+      <p class="live-word" id="live-word" data-tone="wait">Starting the camera</p>
+      <button class="round close" id="close-camera" aria-label="Close the camera"><svg class="icon"><use href="#i-close"/></svg></button>
+      <button class="shutter" id="shutter" aria-label="Take the photo"></button>
+    </div>
+    <p class="hint" id="live-hint">Hold still and the photo takes itself as soon as the picture is sharp.</p>
+  </section>
+</main>
+
+<section class="how" id="how">
+  <div>
+    <h2>How it works</h2>
+    <div class="columns">
+      <div><h3>It looks at detail</h3><p>Every photo becomes four numbers: how crisp its sharpest area is, how much fine detail is left, how little it changes when blurred again, and whether detail is smeared in one direction.</p></div>
+      <div><h3>It learned from real photos</h3><p>A small machine learning model turns those numbers into a verdict. It learned from real blurry photos and got {{ accuracy }}% right on {{ test_photos }} photos it had never seen.</p></div>
+      <div><h3>It keeps nothing</h3><p>Your photos are never stored. The live camera preview, and checks of several photos at once, run on your own device.</p></div>
+    </div>
+    <p class="note">Built with airport signs in mind: an app can't read a blurry sign, and the fix depends on why it is blurry. Training photos: <a href="https://www.kaggle.com/datasets/kwentar/blur-dataset">Blur dataset</a> on Kaggle.</p>
+  </div>
+</section>
+<script type="module" src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

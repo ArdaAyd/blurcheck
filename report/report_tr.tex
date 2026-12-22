@@ -1,0 +1,224 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{fontspec}
+\setmainfont{texgyretermes}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\setmonofont{lmmono10-regular}[Extension=.otf,Scale=MatchLowercase]
+\usepackage{unicode-math}
+\setmathfont{texgyretermes-math.otf}
+\usepackage[turkish,shorthands=off]{babel}
+\usepackage[a4paper,top=2.0cm,bottom=2.0cm,left=2.2cm,right=2.2cm,headheight=14pt]{geometry}
+\usepackage{graphicx,booktabs,tabularx,array,microtype,fancyhdr,titlesec,placeins,enumitem}
+\usepackage[table]{xcolor}
+\definecolor{baslik}{gray}{0.88}
+\definecolor{taban}{gray}{0.955}
+\usepackage[font=small,labelfont=bf,labelsep=period,skip=4pt]{caption}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={BlurCheck: Tabela fotoğraflarında bulanıklık türünün makine öğrenmesiyle tanınması},pdfauthor={Arda Aydın (1306230121)},pdfsubject={Introduction to Machine Learning}}
+
+\newcommand{\kod}[1]{\texttt{#1}}
+\newcommand{\enquote}[1]{“#1”}
+\makeatletter\newcommand{\satirlar}[1]{\@@input #1 }\makeatother
+\titleformat{\section}{\large\bfseries}{\thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{10pt}{3pt}
+\titleformat{\paragraph}[runin]{\normalsize\bfseries}{}{0pt}{}
+\titlespacing*{\paragraph}{0pt}{4pt}{0.6em}
+\setlength{\parindent}{1.2em}
+\setlength{\parskip}{2pt}
+\setlength{\textfloatsep}{10pt}
+\setlength{\intextsep}{9pt}
+\setlength{\emergencystretch}{3em}
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.9}
+\setcounter{topnumber}{3}\setcounter{totalnumber}{5}
+\setlist{itemsep=1pt,topsep=3pt,leftmargin=1.4em}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small Introduction to Machine Learning}
+\fancyhead[R]{\small BlurCheck: Dönem Projesi Raporu}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\begin{document}
+\begin{center}
+{\small Introduction to Machine Learning, Dönem Projesi Raporu}\\[5pt]
+{\LARGE\bfseries BlurCheck}\\[4pt]
+{\large Tabela fotoğraflarında bulanıklık türünün makine öğrenmesiyle tanınması}\\[8pt]
+Arda Aydın \quad\textbar\quad Öğrenci No: 1306230121 \quad\textbar\quad İstanbul Üniversitesi-Cerrahpaşa \quad\textbar\quad Aralık 2026\\[2pt]
+{\small Tema: Ulaşım \quad\textbar\quad Kod ve uygulama: \href{https://github.com/ArdaAyd/blurcheck}{github.com/ArdaAyd/blurcheck}}
+\end{center}
+\vspace{-4pt}\noindent\rule{\textwidth}{0.6pt}
+
+\section{Problem}
+Havalimanı gibi büyük yapılarda yolcu yönünü tabelalardan buluyor. Tabelayı telefonla okuyup yolcuya yön söyleyen ya da yazıyı çeviren uygulamalarda ilk koşul, çekilen fotoğrafın okunabilir olması. Bunun ne kadar önemli olduğunu görmek için açık lisanslı 46 tabela görüntüsünü bilgisayarda bulanıklaştırıp bir metin tanıma programına (Apple Vision) okuttum. 4 piksellik küçük bir el titremesi bile sözcüklerin dörtte birini okunmaz hâle getirdi.
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\textwidth]{figures/three_photos.jpg}
+\caption{Veri setindeki bir sahnenin üç hâli: net, odak kaçmış ve el titremiş. Oklu tabela yalnızca ilkinde okunuyor.}
+\label{f:uchal}
+\end{figure}
+
+Kullanıcıya yalnızca \enquote{bulanık} demek de yetmiyor, çünkü çözüm nedene göre değişiyor. Odak kaçtıysa tabelaya dokunup yeniden odaklamak, el titrediyse telefonu sabit tutmak gerekiyor. Bu yüzden problemi üç sınıflı bir sınıflandırma olarak kurdum: \textbf{net}, \textbf{odak kaçmış} ve \textbf{el titremiş} (Şekil~\ref{f:uchal}).
+
+\section{Veri seti}
+Kaggle'daki \emph{Blur dataset}'i kullandım \cite{veri}. İçinde 350 sahne var ve her sahne aynı cihazla üç kez çekilmiş: net, odağı bozulmuş ve cihaz oynatılmış. Toplam 1.050 fotoğraf, çoğu telefon olan 66 cihazdan geliyor. Lisansı CC0, yani serbestçe kullanılabiliyor. Bu veriyi seçmemin üç nedeni vardı:
+\begin{itemize}
+\item Bulanıklıklar bilgisayarda üretilmemiş, fotoğraflar gerçekten öyle çekilmiş.
+\item Her sahnenin üç hâli de bulunduğu için model neyin çekildiğine değil, nasıl çekildiğine bakmak zorunda kalıyor.
+\item Cihazlar çeşitli olduğu için modeli hiç görmediği telefonlarda da sınayabildim.
+\end{itemize}
+
+\section{Veri ön işleme}
+\paragraph{Yinelenen dosyalar.} İndirdiğim arşivde 2.100 dosya vardı. İçerik özetlerini karşılaştırınca her fotoğrafın iki ayrı klasörde aynen durduğunu gördüm. Kopyalar kalsaydı aynı fotoğraf hem eğitime hem teste düşebilirdi. Bunun etkisini denedim: ezberci bir model olan $k=1$ KNN, \%90,5 yerine \%98,6 almış göründü. Tek kopyayı bırakıp 1.050 fotoğrafla devam ettim. Eksik değer ya da açılmayan dosya yoktu.
+
+\paragraph{Küçültme.} Fotoğrafları griye çevirdim ve uzun kenarı en çok 512 piksel olacak biçimde küçülttüm. Küçük fotoğrafları büyütmedim, çünkü ilk denemelerde büyütülen net bir fotoğrafı model bulanık sanmıştı.
+
+\paragraph{Öznitelik çıkarma.} Bir fotoğrafta milyonlarca piksel var ve bunların çoğu bulanıklıkla ilgisiz. Bu yüzden her fotoğraftan bulanıklığı anlatan ölçüler çıkardım. 25 aday ölçüyle başladım ve yalnızca eğitim sahnelerine bakarak, her adımda doğruluğu en çok artıran ölçüyü ekledim. 4 ölçüde durdum, çünkü yenisini eklemek artık bir şey kazandırmıyordu (Tablo~\ref{t:olculer}).
+
+\begin{table}[!ht]
+\centering\small
+\setlength{\aboverulesep}{0pt}\setlength{\belowrulesep}{0pt}\renewcommand{\arraystretch}{1.3}
+\caption{Modelin kullandığı 4 ölçü ve sınıflara göre beklenen değerleri.}
+\label{t:olculer}
+\begin{tabularx}{\textwidth}{@{}>{\bfseries\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}X l l l@{}}
+\toprule
+\rowcolor{baslik} Ölçü & \textbf{Nasıl hesaplanıyor?} & \textbf{Net} & \textbf{Odak} & \textbf{Titreme} \\
+\midrule
+En net bölge & Görüntü $64\times64$'lük karelere bölünüyor, karelerin Laplace varyanslarının 90. yüzdeliği alınıyor. & yüksek & düşük & orta \\
+İnce ayrıntı & En ince ayrıntı bandının enerjisi bir sonraki bandın enerjisine bölünüyor. & yüksek & düşük & orta \\
+Yeniden bulanıklaştırma & Fotoğraf bir kez daha bulanıklaştırılıyor ve komşu piksel farklarının ne kadarının korunduğuna bakılıyor \cite{crete}. & düşük & yüksek & yüksek \\
+Yön tutarlılığı & Her karede ayrıntının en çok silindiği yön bulunuyor, bu yönün kareler arasında ne kadar ortak olduğu 0--1 arasında ölçülüyor. & düşük & düşük & yüksek \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+İlk üç ölçü fotoğrafın bulanık olup olmadığını, sonuncusu bulanıklığın türünü anlatıyor. El titreyince fotoğrafın her yeri aynı yönde kayıyor ve ayrıntı yalnızca o yönde siliniyor. Odak kaçınca ise ayrıntı her yönde birden azalıyor. Şekil~\ref{f:olculer}'ye göre hiçbir ölçü üç sınıfı tek başına ayırmıyor, ama birbirlerini tamamlıyorlar.
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\textwidth]{figures/distributions.pdf}
+\caption{Dört ölçünün eğitim fotoğraflarındaki dağılımı.}
+\label{f:olculer}
+\end{figure}
+
+\paragraph{Ayrım ve ölçekleme.} Fotoğrafları tek tek değil, sahne sahne ayırdım. 280 sahne (840 fotoğraf) eğitimde, 70 sahne (210 fotoğraf) testte kaldı. Bir sahnenin net hâli eğitimde, bulanık hâli testte olsaydı model sahneyi tanıyarak puan toplayabilirdi. İki ölçünün değerleri çok geniş bir aralığa yayıldığı için logaritmasını aldım, sonra bütün ölçüleri \kod{StandardScaler} ile ortalaması 0 ve sapması 1 olacak biçimde ölçekledim. Bu adım en çok uzaklığa bakan KNN'de fark etti. Logaritma ve ölçekleme olmadan \%94,4 yerine \%73,3'te kaldı, çünkü değerleri binlere çıkan ölçü ötekileri bastırdı. Ölçeklemeyi modelle aynı \kod{Pipeline} içine koydum, böylece ortalama ve sapma her katta yalnızca eğitim kısmından hesaplandı.
+
+\section{Modeller ve hiperparametre optimizasyonu}
+\paragraph{Algoritmalar.} Karşılaştırma tabanı olarak en yaygın yöntemi aldım: bütün fotoğrafın Laplace varyansına \cite{pertuz} eşik koymak. Ardından aynı 4 ölçüyle, birbirinden farklı biçimde öğrenen beş algoritma eğittim (Tablo~\ref{t:algoritmalar}). En basitinden başlayıp karmaşıklara geçtim, böylece karmaşık bir modele ihtiyaç olup olmadığını gördüm.
+
+\begin{table}[!ht]
+\centering\small
+\setlength{\aboverulesep}{0pt}\setlength{\belowrulesep}{0pt}\renewcommand{\arraystretch}{1.2}
+\caption{Kullandığım algoritmalar, nasıl karar verdikleri ve denediğim ayar değerleri.}
+\label{t:algoritmalar}
+\begin{tabularx}{\textwidth}{@{}>{\bfseries\raggedright\arraybackslash}p{2.35cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{6.0cm} r@{}}
+\toprule
+\rowcolor{baslik} Algoritma & \textbf{Nasıl karar veriyor?} & \textbf{Denediğim değerler} & \textbf{Birleşim} \\
+\midrule
+\satirlar{algorithm_table.tex}
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Hiperparametre araması.} Ayarları scikit-learn \cite{sklearn} içindeki \kod{GridSearchCV} ile aradım. Eğitim sahnelerini 5 parçaya böldüm. Tablodaki her birleşimi sırayla 4 parçada eğitip kalan parçada ölçtüm ve 5 sonucun ortalaması en yüksek olanı seçtim. 122 birleşim için toplam 610 model eğittim. Test sahnelerini bu aşamada hiç kullanmadım, çünkü ayarı teste bakarak seçmek sonucu olduğundan iyi gösterirdi.
+
+\begin{table}[!ht]
+\centering\small
+\setlength{\aboverulesep}{0pt}\setlength{\belowrulesep}{0pt}\renewcommand{\arraystretch}{1.25}
+\caption{Modellerin en iyi ayarları, doğrulukları (\%) ve testteki F1 değerleri (üç sınıfın ortalaması).}
+\label{t:modeller}
+\begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}X r r r r@{}}
+\toprule
+\rowcolor{baslik} \textbf{Model} & \textbf{En iyi ayar} & \textbf{Eğitim} & \textbf{Çapraz doğ.} & \textbf{Test} & \textbf{F1} \\
+\midrule
+\satirlar{model_table.tex}
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Şekil~\ref{f:ayar} tek bir ayar değişirken doğruluğun nasıl değiştiğini gösteriyor. Karar ağacında derinlik 1 iken iki doğruluk da düşüktü, yani model yetersiz kaldı (underfitting). Derinlik 4'ten sonra eğitim doğruluğu artmaya devam etti ama doğrulama artmadı, yani ağaç fotoğrafları ezberlemeye başladı (overfitting). KNN'de aynı ezber $k=1$ iken görüldü.
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/tuning.pdf}
+\caption{Komşu sayısı ve ağaç derinliği değiştikçe doğruluk. Nokta, çapraz doğrulamanın en yüksek olduğu ayarı gösteriyor.}
+\label{f:ayar}
+\end{figure}
+
+\paragraph{Model seçimi.} Çapraz doğrulamada en yüksek ortalamayı KNN ile SVM aldı (\%94,4), ama öndeki modellerin farkı katlar arasındaki oynamadan küçüktü. Bu yüzden en iyi modelden bir standart hata içinde kalanların en basitini seçtim. Sınır \%93,4 çıktı ve lojistik regresyon \%93,7 ile bu sınırın üstünde kaldı. Bütün model 23 sayıdan (12 katsayı, 3 sabit, 8 ölçekleme değeri) oluşuyor ve 2 KB'tan az yer kaplıyor. Random forest'ın dosyası ise 1,6 MB.
+
+\section{Değerlendirme ve karşılaştırma}
+\paragraph{Test sonuçları.} Ölçü seçimini, ayar aramasını ve model seçimini test sahnelerine bakmadan yaptım. Lojistik regresyon 210 test fotoğrafının 198'ini doğru bildi (\%94,3). Tek eşik aynı fotoğraflarda 148'de kaldı (\%70,5). Şekil~\ref{f:karisiklik}'te tek eşiğin en çok el titremesinde zorlandığı görülüyor: 70 titremeli fotoğrafın 34'ünü kaçırdı. Bunun nedeni, keskinliğin sahneye göre değişmesi. Eğitim verisinde net bir fotoğraf 73, titremeli bir başkası 2.484 keskinlik aldı, bu yüzden ikisini birden doğru bilen bir eşik yok. Sınıflar dengeli olduğu için doğruluk burada yanıltıcı bir ölçüt değil, F1 ortalaması da aynı sıralamayı verdi (Tablo~\ref{t:modeller}).
+
+\begin{figure}[!ht]
+\centering
+\begin{minipage}[c]{0.59\textwidth}\centering
+\includegraphics[width=\textwidth]{figures/confusion.pdf}
+\caption{Test fotoğraflarında karışıklık matrisleri.}
+\label{f:karisiklik}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.385\textwidth}\centering\small
+\setlength{\aboverulesep}{0pt}\setlength{\belowrulesep}{0pt}\renewcommand{\arraystretch}{1.3}
+\captionof{table}{Seçilen modelin testte sınıf bazında sonuçları.}
+\label{t:siniflar}
+\begin{tabular}{@{}l r r r@{}}
+\toprule
+\rowcolor{baslik} \textbf{Sınıf} & \textbf{Precision} & \textbf{Recall} & \textbf{F1} \\
+\midrule
+\satirlar{class_table.tex}
+\bottomrule
+\end{tabular}
+\end{minipage}
+\end{figure}
+
+\paragraph{Precision ve recall.} Precision, modelin bir sınıfa koyduğu fotoğrafların ne kadarının gerçekten o sınıftan olduğunu, recall ise o sınıftaki fotoğrafların ne kadarını bulduğunu gösteriyor (Tablo~\ref{t:siniflar}). En yüksek değerler net sınıfında çıktı: model 70 net fotoğrafın 68'ini buldu. En düşük değer el titremesinin precision'ı oldu (0,915), çünkü titremiş denen 71 fotoğrafın 6'sı başka sınıftandı. Uygulama için en pahalı hata bulanık bir fotoğrafa net demek, çünkü kullanıcı okunmayan fotoğrafla devam ediyor. Model bu hatayı 140 bulanık fotoğrafın yalnızca 3'ünde yaptı.
+
+\paragraph{Yeni telefonlar.} Uygulamayı açacak kişinin telefonu büyük olasılıkla veri setinde yok. Bu durumu sınamak için katları cihazlara göre böldüm. Model hiç görmediği cihazlarda da \%93,8 doğru çalıştı.
+
+\paragraph{Ölçülerin katkısı.} Yön tutarlılığı tek başına en zayıf ölçüydü (\%60,5), ama çıkarılınca doğruluk en çok onda düştü (\%93,7'den \%88,2'ye). Odak kaçması ile el titremesinin karıştırılma sayısı da 29'dan 59'a çıktı. Bu ölçü, ötekilerin göremediği bir şeyi gördüğü için değerli. Lojistik regresyonun ağırlıkları da bunu gösteriyor: yön tutarlılığı arttıkça el titremesinin olasılığı yükseliyor, öteki iki sınıfınki düşüyor.
+
+\paragraph{Etiketler olmasaydı?} Aynı 4 ölçüye bir de etiketleri hiç göstermeden K-means uyguladım. Siluet skoru en yüksek değerini 3 kümede aldı (0,461) ve bulunan kümeler gerçek sınıflarla \%91,7 örtüştü (Şekil~\ref{f:kume}). Üç bulanıklık türü etiket olmadan da ayrıştığına göre işin zor kısmını ölçüler yapıyor.
+
+
+\paragraph{Hatalar.} Model 12 test fotoğrafında yanıldı (Şekil~\ref{f:hatalar}). Bunların bir kısmı gözle bile net görünen hafif bulanıklıklar. Gece çekilen noktasal ışıklar ve neredeyse boş sahneler yön ölçüsünü yanıltıyor. Eski bir telefonun kumlanmış fotoğrafında ise model gürültüyü ince ayrıntı sandı.
+
+\begin{figure}[!ht]
+\centering
+\begin{minipage}[b]{0.45\textwidth}\centering
+\includegraphics[width=\textwidth]{figures/two_features.pdf}
+\caption{Yalnızca iki ölçüyle üç grup ve K-means'in etiketsiz bulduğu merkezler.}
+\label{f:kume}
+\end{minipage}\hfill
+\begin{minipage}[b]{0.52\textwidth}\centering
+\includegraphics[width=\textwidth]{figures/mistakes_tr.png}
+\caption{Yanlış bilinen test fotoğraflarından örnekler. Üstte gerçek sınıf, altta modelin cevabı yazıyor.}
+\label{f:hatalar}
+\end{minipage}
+\end{figure}
+
+\paragraph{Havalimanı fotoğrafları.} Yalnızca Kaggle verisiyle eğitilen modeli, Wikimedia Commons'taki 40 havalimanı fotoğrafında da denedim. Net hâllerinin hepsini bildi. Yapay olarak bulanıklaştırınca güçlü bulanıklığı yakaladı, çok hafif olanı ise net saydı.
+
+\section{Web uygulaması}
+Seçtiğim modeli ölçekleyiciyle birlikte \kod{joblib} dosyasına kaydettim ve Flask ile yazdığım bir web uygulamasına bağladım. Sunucu, yüklenen fotoğraftan eğitimdekiyle aynı kodla 4 ölçüyü çıkarıyor, modele veriyor ve üç sınıfın olasılığını döndürüyor. Ekranda büyük bir fotoğraf, tek bir karar ve ne yapılması gerektiğini söyleyen bir cümle var (Şekil~\ref{f:uygulama}). \enquote{Why?} yazısına basınca kararın gerekçesi ve olasılıklar açılıyor. En yüksek olasılık \%60'ın altında kalırsa uygulama karar vermiyor ve yeni bir fotoğraf istiyor. Açılmayan, çok küçük ya da tek renk dosyalarda da ne yapılacağını söylüyor.
+
+Uygulama birden çok fotoğrafın içinden bulanık olanları da ayırıyor ve canlı kamerayla çalışıyor. Model yalnızca 23 sayı olduğu için bu iki durumda aynı hesap JavaScript ile kullanıcının cihazında yapılıyor. Loş ışıkta kamera sabitken de titreme uyarısı verdiğini görünce, art arda gelen iki kareyi karşılaştırıp kamera kımıldamıyorsa titreme sınıfını eledim. Tarayıcıdaki hesabın Python ile aynı sonucu verdiğini, eğitim ile testin karışmadığını ve hatalı dosyaların uygulamayı bozmadığını 19 otomatik testle denetledim.
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[height=6.8cm]{figures/screen_result.png}\hfill
+\includegraphics[height=6.8cm]{figures/screen_phone.png}
+\caption{Uygulamanın bilgisayar ve telefon görünümü. Fotoğrafın üstündeki ok, el titremesinin yönünü gösteriyor.}
+\label{f:uygulama}
+\end{figure}
+
+\FloatBarrier
+\section{Sonuç}
+4 ölçü ve lojistik regresyon, bulanıklığın türünü tek eşiğe göre çok daha iyi ayırdı (\%94,3'e karşı \%70,5). En iyi sonucu en karmaşık model vermedi. İyi ölçüler bulununca en basit modellerden biri yetti ve bu sayede aynı hesap telefonda da çalışabiliyor. Projenin üç sınırı var. Model çok hafif bulanıklığı net sayıyor, loş ışıktaki gürültülü görüntüde zorlanıyor ve tabela fotoğraflarında yalnızca yapay bulanıklıkla sınandı. Sonraki adım, telefonla çekilmiş gerçek tabela fotoğrafları toplayıp modeli onlarla ölçmek ve hafif bulanıklık örnekleriyle yeniden eğitmek.
+
+\begin{thebibliography}{9}\small\setlength{\itemsep}{1pt}
+\bibitem{veri} A. Alekseev, \emph{Blur dataset}, Kaggle, CC0. \url{https://www.kaggle.com/datasets/kwentar/blur-dataset}
+\bibitem{crete} F. Crété-Roffet, T. Dolmiere, P. Ladret, M. Nicolas, \enquote{The blur effect: perception and estimation with a new no-reference perceptual blur metric}, \emph{Proc. SPIE 6492, Human Vision and Electronic Imaging XII}, 64920I, 2007. \url{https://doi.org/10.1117/12.702790}
+\bibitem{pertuz} S. Pertuz, D. Puig, M. A. Garcia, \enquote{Analysis of focus measure operators for shape-from-focus}, \emph{Pattern Recognition}, 46(5), 1415--1432, 2013. \url{https://doi.org/10.1016/j.patcog.2012.11.011}
+\bibitem{sklearn} F. Pedregosa vd., \enquote{Scikit-learn: Machine Learning in Python}, \emph{Journal of Machine Learning Research}, 12, 2825--2830, 2011.
+\end{thebibliography}
+\end{document}
