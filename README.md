@@ -75,7 +75,7 @@ python3 -m venv .venv
 .venv/bin/python -m app.server
 ```
 
-Then open <http://localhost:5001>.
+Then open <http://localhost:5001>. The very first start can take about half a minute while Python loads the libraries, later ones take a few seconds.
 
 ## Train it again
 
